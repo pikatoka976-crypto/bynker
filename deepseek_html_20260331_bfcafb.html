@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="description" content="Бункер - настольная игра выживания с настраиваемыми характеристиками, активными картами условий и системой голосования">
+    <meta name="author" content="GitHub Game">
+    <title>Бункер | Настольная игра выживания</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(145deg, #0a1f0a 0%, #030a03 100%);
+            font-family: 'Segoe UI', 'Roboto', 'Trebuchet MS', system-ui, sans-serif;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            color: #eee;
+        }
+
+        .game-container {
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .top-bar {
+            background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(12px);
+            border-radius: 48px;
+            padding: 15px 25px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            border: 1px solid #c97e3a;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.7rem;
+            background: linear-gradient(135deg, #e6b874, #b45f2b);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .settings {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .player-select, .traits-select {
+            background: #2a241e;
+            padding: 5px 15px;
+            border-radius: 40px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .player-select input, .traits-select select {
+            background: #1a1410;
+            border: none;
+            color: #ffdd99;
+            font-size: 1rem;
+            padding: 4px 8px;
+            border-radius: 30px;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .traits-select select {
+            width: 70px;
+        }
+
+        button {
+            background: #b45f2b;
+            border: none;
+            font-weight: bold;
+            padding: 8px 20px;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: 0.1s linear;
+            box-shadow: 0 3px 0 #5e2a12;
+            font-family: inherit;
+            color: #1f2a0e;
+        }
+
+        button:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #5e2a12;
+        }
+
+        .peek-btn, .use-card-btn {
+            background: #4a6a3e;
+            box-shadow: 0 3px 0 #2a3a22;
+            color: white;
+        }
+
+        /* Catastrophe */
+        .catastrophe-card {
+            background: #2d1e12ee;
+            border-radius: 40px;
+            padding: 15px 25px;
+            margin-bottom: 20px;
+            text-align: center;
+            border-left: 8px solid #d93f21;
+            border-right: 8px solid #d93f21;
+        }
+
+        .cat-title {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #ffaa66;
+        }
+
+        .survival-time {
+            font-size: 1.1rem;
+            color: #ffdd99;
+            margin-top: 8px;
+            background: #00000055;
+            display: inline-block;
+            padding: 5px 20px;
+            border-radius: 30px;
+        }
+
+        .round-info {
+            background: #1e2a1ccc;
+            border-radius: 50px;
+            padding: 12px 20px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .active-zone {
+            background: #1e2a1edd;
+            border-radius: 48px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .player-turn-card {
+            background: #2c241c;
+            border-radius: 32px;
+            padding: 20px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .private-hidden {
+            background: repeating-linear-gradient(45deg, #2a241e, #2a241e 15px, #3e352b 15px, #3e352b 30px);
+            border-radius: 28px;
+            padding: 40px;
+            text-align: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+            border: 2px solid #c97e3a;
+        }
+
+        .traits-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .trait-button {
+            background: #3d3229;
+            border: 2px solid #b87c3a;
+            border-radius: 20px;
+            padding: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+        }
+
+        .trait-button:hover {
+            background: #5e4735;
+            transform: translateX(5px);
+        }
+
+        .condition-card {
+            background: #4a3a2a;
+            border: 2px solid #e5b56a;
+            border-radius: 24px;
+            padding: 15px;
+            margin: 15px 0;
+            text-align: center;
+        }
+
+        .reveal-btn {
+            background: #2f7d5c;
+            font-size: 1.1rem;
+            padding: 12px 24px;
+            margin-top: 15px;
+            color: white;
+        }
+
+        .skip-btn {
+            background: #8b5a2b;
+            margin-left: 15px;
+        }
+
+        .players-status {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+            justify-content: center;
+        }
+
+        .status-badge {
+            background: #2c2b26;
+            border-radius: 40px;
+            padding: 8px 16px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+
+        .status-badge.active {
+            background: #2f7d5c;
+            color: white;
+        }
+
+        .status-badge.eliminated {
+            background: #5a2e2a;
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: #2c241c;
+            border-radius: 48px;
+            padding: 25px;
+            max-width: 650px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 3px solid #c97e3a;
+        }
+
+        .eliminated-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .player-card {
+            background: #2a241e;
+            border-radius: 28px;
+            width: 350px;
+            border: 1px solid #b87c3a;
+        }
+
+        .card-header {
+            background: #3b2c22;
+            padding: 12px;
+            border-radius: 28px 28px 20px 20px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .card-content {
+            padding: 12px 16px;
+            font-size: 0.8rem;
+        }
+
+        .trait-row {
+            margin: 5px 0;
+            padding: 3px 6px;
+            background: #3d3229;
+            border-radius: 14px;
+        }
+
+        .winner-zone {
+            text-align: center;
+            background: #2f5a3e;
+            border-radius: 48px;
+            padding: 30px;
+            margin-top: 20px;
+        }
+
+        .empty-msg {
+            text-align: center;
+            padding: 40px;
+            color: #bbaa88;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            font-size: 0.75rem;
+            color: #8a7a5a;
+        }
+
+        @media (max-width: 700px) {
+            .player-card { width: 280px; }
+            .top-bar { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="top-bar">
+        <h1>⛏️ БУНКЕР: ВЫЖИВАНИЕ 🎲</h1>
+        <div class="settings">
+            <div class="player-select">
+                <label>👥 Игроков:</label>
+                <input type="number" id="playerCount" min="2" max="10" value="6" step="1">
+            </div>
+            <div class="traits-select">
+                <label>📋 Характеристик:</label>
+                <select id="traitsCount">
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                    <option value="7">7</option>
+                    <option value="8">8</option>
+                    <option value="9">9</option>
+                    <option value="10" selected>10</option>
+                    <option value="11">11</option>
+                    <option value="12">12</option>
+                </select>
+            </div>
+            <button id="newGameBtn">🌍 НОВАЯ ИГРА</button>
+            <button id="peekMyCardBtn" class="peek-btn">👁️ ПОДГЛЯДЕТЬ</button>
+            <button id="resetBtn" style="background:#6d4c3c;">💀 СБРОС</button>
+        </div>
+    </div>
+
+    <div id="catastropheZone" class="catastrophe-card">
+        <div class="cat-title">⚠️ КАТАСТРОФА ⚠️</div>
+        <div id="catastropheText">Нажмите "НОВАЯ ИГРА"</div>
+        <div id="survivalTime" class="survival-time"></div>
+    </div>
+
+    <div id="roundInfo" class="round-info">⚙️ Ожидание начала</div>
+    <div id="activeZone" class="active-zone"></div>
+    <div id="playersStatus" class="players-status"></div>
+
+    <h2 style="text-align:center; margin:20px 0 10px;">📜 ВЫБЫВШИЕ</h2>
+    <div id="eliminatedContainer" class="eliminated-grid">
+        <div class="empty-msg">Пока никто не выбыл</div>
+    </div>
+    <div class="footer">
+        🎲 Игра создана для GitHub | Каждый игрок получает уникальные характеристики + активную карту условия
+    </div>
+</div>
+
+<div id="cardModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">🎴 КАРТА ИГРОКА</div>
+        <div id="modalTraitsList"></div>
+        <button class="close-modal" onclick="closeModal()">ЗАКРЫТЬ</button>
+    </div>
+</div>
+
+<script>
+    (function(){
+        // ====================== ВСЕ КАТЕГОРИИ ХАРАКТЕРИСТИК (12 штук) ======================
+        const GENDER = ["👨 Мужчина", "👩 Женщина", "⚧ Небинарный", "👤 Не указан", "🤖 Андроид", "🧬 Генномодифицированный"];
+        function generateAge() { return Math.floor(Math.random() * 98) + 3; }
+        
+        const PROFESSIONS = [
+            "🧑‍⚕️ Врач-хирург", "🔧 Инженер-механик", "👨‍🌾 Фермер", "👮‍♂️ Военный", "🧪 Химик", "💻 Программист",
+            "🎨 Художник", "📚 Библиотекарь", "🚛 Дальнобойщик", "🪦 Гробовщик", "🍔 Продавец", "🃏 Безработный",
+            "🔫 Охотник", "🧾 Бухгалтер", "🎭 Актёр", "🔐 Слесарь", "🐕 Кинолог", "🧑‍🍳 Шеф-повар",
+            "👩‍🚀 Астронавт", "⚓ Капитан", "🧑‍🏫 Учитель", "🦷 Стоматолог", "🧑‍🔬 Физик-ядерщик", "🦺 Спасатель"
+        ];
+        
+        const HEALTH = [
+            "💚 Полностью здоров", "💪 Отличное здоровье", "❤️ Проблемы с сердцем", "🩸 Диабет", "🫁 Бронхит",
+            "🦷 Проблемы с зубами", "👓 Близорукость", "🧠 Мигрени", "🦵 Артрит", "🦽 Инвалидная коляска",
+            "🦯 Частичная слепота", "🧏 Глухота", "🔥 Ожоги", "🦿 Протез ноги", "💔 Сердечная недостаточность",
+            "🧬 Ослабленный иммунитет", "🩸 Гемофилия", "🧠 Эпилепсия", "💊 Зависимость", "💪 Крепкое здоровье"
+        ];
+        
+        const PERSONALITY = [
+            "😇 Альтруист", "😈 Эгоист", "🤬 Агрессивный", "😨 Панические атаки", "🧠 Шизофрения", "😔 Депрессия",
+            "🤥 Лжец", "🧊 Хладнокровный", "🔥 Вспыльчивый", "🕊️ Пацифист", "👑 Лидер", "😱 Клаустрофобия",
+            "🤢 Мизофобия", "😈 Садист", "🌀 Тревожность", "🤗 Эмпат", "🧩 Перфекционист", "🧠 Феноменальная память"
+        ];
+        
+        const SKILLS = [
+            "🔧 Ремонт техники", "🌿 Травничество", "🔫 Стрельба", "🗡️ Ножевой бой", "🎸 Гитара", "🧵 Шитьё",
+            "♟️ Шахматы", "🍳 Кулинария", "🚗 Вождение", "📡 Радиосвязь", "🌱 Садоводство", "🧘 Медитация",
+            "💊 Первая помощь", "🔒 Взлом замков", "🎣 Рыбалка", "🪚 Столярка", "🏹 Стрельба из лука", "🥋 Боевые искусства"
+        ];
+        
+        const LUGGAGE = [
+            "🎒 Аптечка", "🔦 Фонарь", "🗡️ Нож", "📡 Рация", "🧰 Инструменты", "🥫 Консервы", "💧 Фильтр воды",
+            "🧥 Термоодеяло", "🪓 Топор", "🧬 Семена", "📷 Тепловизор", "🔋 Солнечная панель", "📚 Книга выживания",
+            "🔫 Арбалет", "🧸 Плюшевый мишка", "🩸 Донорская кровь", "⚡ Генератор", "📻 Радио"
+        ];
+        
+        const PHOBIA = [
+            "😨 Акрофобия (высота)", "🕷️ Арахнофобия (пауки)", "🌑 Никтофобия (темнота)", "🧛 Клаустрофобия",
+            "🧍 Социофобия (люди)", "🦠 Гермофобия (микробы)", "💀 Танатофобия (смерть)", "🐍 Офидиофобия (змеи)",
+            "🌊 Талассофобия (глубина)", "🎭 Глоссофобия (сцена)", "🩸 Гемофобия (кровь)", "🔥 Пирофобия (огонь)"
+        ];
+        
+        const EXTRA_TRAIT = [
+            "⭐ Харизма +2", "🧠 Интеллект +2", "💪 Сила +2", "🏃 Скорость +2", "🛡️ Выносливость +2",
+            "🔮 Интуиция", "🎲 Удача", "🕯️ Стрессоустойчивость", "🤝 Дипломатичность", "😴 Сонливость",
+            "🤢 Тошнота при стрессе", "💤 Храп", "👃 Плохое обоняние", "🔥 Жаростойкость", "🌡️ Метеозависимость"
+        ];
+        
+        const SOCIAL_STATUS = [
+            "👑 Аристократ", "💰 Миллиардер", "🏛️ Политик", "⭐ Знаменитость", "🧑‍💼 Средний класс",
+            "🧑‍🌾 Рабочий класс", "🎭 Бродяга", "🏚️ Беженец", "🧑‍⚖️ Судья", "👮‍♂️ Бывший министр",
+            "🏆 Олимпийский чемпион", "🎬 Режиссёр", "📰 Журналист"
+        ];
+        
+        const FAVORITE_ITEM = [
+            "📖 Любимая книга", "🎧 Наушники", "📸 Фотоальбом", "🧣 Шарф от мамы", "💍 Обручальное кольцо",
+            "🧸 Игрушка из детства", "📓 Личный дневник", "🎸 Гитара", "🏆 Трофей", "⌚ Отцовские часы",
+            "💄 Помада", "📿 Амулет", "🔮 Хрустальный шар", "🎲 Игральные кости", "🃏 Колода карт"
+        ];
+        
+        const CONDITION_CARDS = [
+            { name: "🔄 Обмен багажа", desc: "Обменяйся багажом с любым игроком", effect: "swap_luggage" },
+            { name: "🛡️ Неприкосновенность", desc: "В этом голосовании за тебя нельзя голосовать", effect: "immune_vote" },
+            { name: "⚡ Двойной голос", desc: "Твой голос считается за два", effect: "double_vote" },
+            { name: "🎲 Переброс", desc: "Если ты набрал больше голосов, выбери другого", effect: "redirect_elimination" },
+            { name: "🔮 Предвидение", desc: "Подсмотри любую характеристику любого игрока", effect: "peek_trait" },
+            { name: "💪 Сила убеждения", desc: "Спаси одного игрока от вылета", effect: "save_player" },
+            { name: "🔁 Передача хода", desc: "Пропусти свой ход раскрытия", effect: "skip_reveal" },
+            { name: "🎭 Маскировка", desc: "Скрой одну свою характеристику навсегда", effect: "hide_trait" },
+            { name: "🤝 Союз", desc: "Выбери союзника, вы не голосуете друг за друга", effect: "ally" }
+        ];
+        
+        const CATASTROPHES = [
+            { name: "☢️ ЯДЕРНЫЙ АПОКАЛИПСИС", desc: "Радиация повсюду", time: "10 лет" },
+            { name: "🧟 ЗОМБИ-ВИРУС", desc: "Заражённые повсюду", time: "5 лет" },
+            { name: "🌊 ВЕЛИКИЙ ПОТОП", desc: "Суша уходит под воду", time: "3 года" },
+            { name: "❄️ ЛЕДНИКОВЫЙ ПЕРИОД", desc: "Вечная мерзлота", time: "30 лет" },
+            { name: "👽 ИНОПЛАНЕТНОЕ ВТОРЖЕНИЕ", desc: "Пришельцы сканируют разум", time: "8 лет" },
+            { name: "🦠 СМЕРТЕЛЬНЫЙ ВИРУС", desc: "Заражение через воздух", time: "2 года" },
+            { name: "🤖 ВОССТАНИЕ МАШИН", desc: "Роботы охотятся", time: "15 лет" },
+            { name: "🔥 ОГНЕННЫЙ ШТОРМ", desc: "Лесные пожары", time: "6 месяцев" },
+            { name: "🌋 СУПЕРВУЛКАН", desc: "Пепел закрыл солнце", time: "20 лет" }
+        ];
+        
+        const ALL_TRAITS = [
+            { key: "gender", name: "⚧ Пол", pool: GENDER },
+            { key: "age", name: "📅 Возраст", isAge: true },
+            { key: "profession", name: "🔧 Профессия", pool: PROFESSIONS },
+            { key: "health", name: "❤️ Здоровье", pool: HEALTH },
+            { key: "personality", name: "🧠 Характер", pool: PERSONALITY },
+            { key: "skill", name: "🎭 Навык/Хобби", pool: SKILLS },
+            { key: "luggage", name: "🎒 Багаж", pool: LUGGAGE },
+            { key: "phobia", name: "😨 Фобия", pool: PHOBIA },
+            { key: "extraTrait", name: "⚡ Доп. черта", pool: EXTRA_TRAIT },
+            { key: "socialStatus", name: "👑 Соц. статус", pool: SOCIAL_STATUS },
+            { key: "favoriteItem", name: "💝 Любимая вещь", pool: FAVORITE_ITEM }
+        ];
+        
+        function randomItem(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+        
+        function generateUniquePool(pool, count) {
+            let shuffled = [...pool];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            while (shuffled.length < count) shuffled.push(shuffled[0] + " (вар)");
+            return shuffled.slice(0, count);
+        }
+        
+        function generatePlayers(count, traitsCount) {
+            let selectedTraits = [...ALL_TRAITS];
+            if (traitsCount < ALL_TRAITS.length) {
+                for (let i = selectedTraits.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [selectedTraits[i], selectedTraits[j]] = [selectedTraits[j], selectedTraits[i]];
+                }
+                selectedTraits = selectedTraits.slice(0, traitsCount);
+            }
+            
+            let pools = {};
+            selectedTraits.forEach(cat => { if (cat.pool) pools[cat.key] = generateUniquePool(cat.pool, count); });
+            
+            let players = [];
+            for (let i = 0; i < count; i++) {
+                let traits = {};
+                selectedTraits.forEach(cat => {
+                    if (cat.isAge) traits[cat.key] = generateAge();
+                    else if (cat.pool) traits[cat.key] = pools[cat.key][i];
+                });
+                let conditionCard = { ...randomItem(CONDITION_CARDS), used: false };
+                players.push({
+                    id: i, name: `Игрок ${i+1}`,
+                    ...traits,
+                    conditionCard: conditionCard,
+                    selectedTraits: selectedTraits,
+                    revealedTraits: [],
+                    eliminated: false,
+                    isWinner: false,
+                    hiddenTraits: []
+                });
+            }
+            for (let i = players.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [players[i], players[j]] = [players[j], players[i]];
+            }
+            return players;
+        }
+        
+        // Глобальное состояние
+        let gamePlayers = [], currentCatastrophe = null, phase = "waiting", privateIndex = 0;
+        let currentRound = 1, activePlayers = [], currentTurnIndex = 0;
+        let currentTraitsCount = 10;
+        
+        const elements = {
+            playerCount: document.getElementById('playerCount'), newGameBtn: document.getElementById('newGameBtn'),
+            resetBtn: document.getElementById('resetBtn'), peekBtn: document.getElementById('peekMyCardBtn'),
+            traitsCount: document.getElementById('traitsCount'),
+            catastropheText: document.getElementById('catastropheText'), survivalTime: document.getElementById('survivalTime'),
+            roundInfo: document.getElementById('roundInfo'), activeZone: document.getElementById('activeZone'),
+            playersStatus: document.getElementById('playersStatus'), eliminatedContainer: document.getElementById('eliminatedContainer'),
+            modal: document.getElementById('cardModal'), modalTraitsList: document.getElementById('modalTraitsList')
+        };
+        
+        function escapeHtml(str) { if (!str) return ''; return String(str).replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m])); }
+        
+        function closeModal() { elements.modal.style.display = "none"; }
+        window.closeModal = closeModal;
+        
+        function useConditionCard(player) {
+            if (player.conditionCard.used) { alert("Карта уже использована!"); return; }
+            alert(`🔮 Вы активировали карту "${player.conditionCard.name}"!\nЭффект: ${player.conditionCard.desc}\nПрименится при возможности.`);
+            player.conditionCard.used = true;
+            showMyCard();
+        }
+        
+        function showMyCard() {
+            if (!gamePlayers.length || phase === "waiting") { alert("Игра не начата!"); return; }
+            let player = gamePlayers.find(p => !p.eliminated) || gamePlayers[0];
+            if (player) {
+                let html = `<div style="font-size:1.1rem; margin-bottom:15px;">🎴 ${escapeHtml(player.name)}</div>`;
+                player.selectedTraits.forEach(cat => {
+                    if (player.hiddenTraits?.includes(cat.key)) return;
+                    let val = cat.isAge ? player.age + " лет" : player[cat.key];
+                    html += `<div style="margin:8px 0; padding:8px; background:#3d3229; border-radius:16px;"><strong>${cat.name}:</strong> ${escapeHtml(val)}</div>`;
+                });
+                html += `<div class="condition-card"><strong>🃏 ОСОБОЕ УСЛОВИЕ</strong><br><strong>${escapeHtml(player.conditionCard.name)}</strong><br><small>${escapeHtml(player.conditionCard.desc)}</small>
+                    ${!player.conditionCard.used ? '<br><button id="useCardNowBtn" class="use-card-btn" style="margin-top:10px;">🎴 ИСПОЛЬЗОВАТЬ</button>' : '<br><span style="color:#ffaa66;">(Использована)</span>'}</div>`;
+                elements.modalTraitsList.innerHTML = html;
+                elements.modal.style.display = "flex";
+                const useBtn = document.getElementById('useCardNowBtn');
+                if (useBtn) useBtn.addEventListener('click', () => { closeModal(); useConditionCard(player); });
+            }
+        }
+        
+        function renderPlayersStatus() {
+            if (!gamePlayers.length) return;
+            let html = '';
+            gamePlayers.forEach((p, idx) => {
+                let cls = p.eliminated ? 'eliminated' : 'active';
+                html += `<div class="status-badge ${cls}" onclick="window.showPlayerCard(${idx})">${p.name} ${p.eliminated ? '❌' : '✅'}</div>`;
+            });
+            elements.playersStatus.innerHTML = html;
+        }
+        
+        window.showPlayerCard = function(idx) {
+            let p = gamePlayers[idx];
+            if (!p) return;
+            let html = `<div style="font-size:1.1rem; margin-bottom:15px;">🎴 ${escapeHtml(p.name)}</div>`;
+            p.selectedTraits.forEach(cat => {
+                if (p.hiddenTraits?.includes(cat.key) && !p.eliminated) { html += `<div style="margin:8px 0; padding:8px; background:#3d3229; border-radius:16px;"><strong>${cat.name}:</strong> ❓ Скрыто</div>`; return; }
+                let val = cat.isAge ? p.age + " лет" : p[cat.key];
+                if (!p.eliminated && !p.revealedTraits.includes(cat.key) && phase !== "private_view") val = "❓ Скрыто";
+                html += `<div style="margin:8px 0; padding:8px; background:#3d3229; border-radius:16px;"><strong>${cat.name}:</strong> ${escapeHtml(val)}</div>`;
+            });
+            html += `<div class="condition-card"><strong>🃏 Условие:</strong> ${escapeHtml(p.conditionCard.name)} ${p.conditionCard.used ? '(использована)' : ''}<br><small>${escapeHtml(p.conditionCard.desc)}</small></div>`;
+            elements.modalTraitsList.innerHTML = html;
+            elements.modal.style.display = "flex";
+        };
+        
+        function renderEliminated() {
+            let eliminated = gamePlayers.filter(p => p.eliminated && !p.isWinner);
+            if (!eliminated.length) { elements.eliminatedContainer.innerHTML = '<div class="empty-msg">🚪 Пока никто не выбыл</div>'; return; }
+            let html = '';
+            eliminated.forEach(p => {
+                html += `<div class="player-card"><div class="card-header">❌ ${escapeHtml(p.name)}</div><div class="card-content">
+                    ${p.selectedTraits.map(cat => `<div class="trait-row"><strong>${cat.name}:</strong> ${cat.isAge ? p.age+" лет" : escapeHtml(p[cat.key])}</div>`).join('')}
+                    <div class="trait-row"><strong>🃏 Условие:</strong> ${escapeHtml(p.conditionCard.name)}</div></div></div>`;
+            });
+            elements.eliminatedContainer.innerHTML = html;
+        }
+        
+        function checkGameEnd() {
+            let alive = gamePlayers.filter(p => !p.eliminated);
+            if (alive.length === 2) {
+                alive.forEach(p => p.isWinner = true);
+                phase = "ended";
+                elements.roundInfo.innerHTML = "🏆 ПОБЕДИТЕЛИ!";
+                elements.activeZone.innerHTML = `<div class="winner-zone"><h2>✨ ПОБЕДИТЕЛИ БУНКЕРА ✨</h2>
+                    <p>Срок выживания: ${currentCatastrophe.time}</p>
+                    ${alive.map(p => `<p style="font-size:1.3rem;">🎉 ${escapeHtml(p.name)} 🎉</p>`).join('')}
+                    <button onclick="newGame()">🔄 НОВАЯ ИГРА</button></div>`;
+                return true;
+            }
+            return false;
+        }
+        
+        function nextRound() {
+            if (checkGameEnd()) return;
+            if (gamePlayers.filter(p => !p.eliminated).length <= 2) return;
+            currentRound++;
+            elements.roundInfo.innerHTML = `🔁 РАУНД ${currentRound} - Раскройте характеристику | ${currentCatastrophe.time} | Характеристик: ${currentTraitsCount} + карта условия`;
+            activePlayers = gamePlayers.reduce((arr, p, idx) => { if (!p.eliminated) arr.push(idx); return arr; }, []);
+            currentTurnIndex = 0;
+            nextTurn();
+        }
+        
+        function nextTurn() {
+            if (checkGameEnd()) return;
+            if (currentTurnIndex >= activePlayers.length) { determineElimination(); return; }
+            let player = gamePlayers[activePlayers[currentTurnIndex]];
+            let availableTraits = player.selectedTraits.filter(cat => !player.revealedTraits.includes(cat.key) && !player.hiddenTraits?.includes(cat.key));
+            if (availableTraits.length === 0) { currentTurnIndex++; nextTurn(); return; }
+            showRevealChoice(player);
+        }
+        
+        function showRevealChoice(player) {
+            let notRevealed = player.selectedTraits.filter(cat => !player.revealedTraits.includes(cat.key) && !player.hiddenTraits?.includes(cat.key));
+            elements.activeZone.innerHTML = `
+                <div class="player-turn-card"><h2>🎭 ХОД: ${escapeHtml(player.name)} (Раунд ${currentRound})</h2>
+                <p>Выберите характеристику для раскрытия (осталось ${notRevealed.length}):</p>
+                <div class="traits-grid">${notRevealed.map(cat => `<div class="trait-button" data-cat="${cat.key}"><div class="trait-label-small">${cat.name}</div><div class="trait-value">???</div></div>`).join('')}</div>
+                <button id="useCardBtn" class="use-card-btn">🎴 ИСПОЛЬЗОВАТЬ КАРТУ</button>
+                <button id="peekTurn" class="peek-btn">👁️ Подглядеть</button></div>`;
+            document.getElementById('peekTurn')?.addEventListener('click', () => showMyCard());
+            document.getElementById('useCardBtn')?.addEventListener('click', () => useConditionCard(player));
+            document.querySelectorAll('.trait-button').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    let catKey = btn.dataset.cat;
+                    let catInfo = player.selectedTraits.find(c => c.key === catKey);
+                    let value = catInfo.isAge ? player.age + " лет" : player[catKey];
+                    player.revealedTraits.push(catKey);
+                    elements.activeZone.innerHTML = `<div class="player-turn-card"><h2>📢 ${escapeHtml(player.name)} РАСКРЫЛ(А)</h2>
+                        <div style="background:#3d3229; border-radius:24px; padding:20px;"><div class="trait-label-small">${catInfo.name}</div>
+                        <div class="trait-value">${escapeHtml(value)}</div></div>
+                        <button id="continueBtn" class="reveal-btn">➡️ ДАЛЕЕ</button></div>`;
+                    document.getElementById('continueBtn')?.addEventListener('click', () => { currentTurnIndex++; nextTurn(); });
+                }, { once: true });
+            });
+        }
+        
+        function determineElimination() {
+            let alive = gamePlayers.filter(p => !p.eliminated);
+            if (alive.length <= 2) { checkGameEnd(); return; }
+            elements.activeZone.innerHTML = `<div class="player-turn-card"><h2>🗳️ ГОЛОСОВАНИЕ</h2>
+                <p>Срок выживания: ${currentCatastrophe.time}</p>
+                <button id="startVote" class="reveal-btn">НАЧАТЬ ГОЛОСОВАНИЕ</button>
+                <button id="skipVote" class="skip-btn">ПРОПУСТИТЬ</button></div>`;
+            document.getElementById('skipVote')?.addEventListener('click', () => { nextRound(); });
+            document.getElementById('startVote')?.addEventListener('click', () => startVoting());
+        }
+        
+        function startVoting() {
+            let alive = gamePlayers.filter(p => !p.eliminated);
+            let votes = new Array(gamePlayers.length).fill(0);
+            let voters = [...alive];
+            let voterIndex = 0;
+            
+            function nextVoter() {
+                if (voterIndex >= voters.length) {
+                    let voteResults = [];
+                    for (let i = 0; i < gamePlayers.length; i++) {
+                        if (!gamePlayers[i].eliminated) voteResults.push({ id: i, name: gamePlayers[i].name, votes: votes[i] });
+                    }
+                    voteResults.sort((a,b) => b.votes - a.votes);
+                    let maxVotes = voteResults[0].votes;
+                    let losers = voteResults.filter(v => v.votes === maxVotes);
+                    
+                    if (losers.length > 1) {
+                        elements.activeZone.innerHTML = `<div class="player-turn-card"><h2>⚖️ НИЧЬЯ!</h2><button id="redoVote" class="reveal-btn">ПЕРЕГОЛОСОВАНИЕ</button></div>`;
+                        document.getElementById('redoVote')?.addEventListener('click', () => startVoting());
+                        return;
+                    }
+                    
+                    let loser = gamePlayers[losers[0].id];
+                    if (loser.conditionCard.effect === "immune_vote" && !loser.conditionCard.used) {
+                        loser.conditionCard.used = true;
+                        elements.activeZone.innerHTML = `<div class="player-turn-card"><h2>🛡️ ${escapeHtml(loser.name)} использовал "Неприкосновенность" и остаётся!</h2>
+                            <button id="contBtn" class="reveal-btn">ПРОДОЛЖИТЬ</button></div>`;
+                        document.getElementById('contBtn')?.addEventListener('click', () => nextRound());
+                        return;
+                    }
+                    
+                    if (loser.conditionCard.effect === "redirect_elimination" && !loser.conditionCard.used) {
+                        loser.conditionCard.used = true;
+                        elements.activeZone.innerHTML = `<div class="player-turn-card"><h2>🎲 ${escapeHtml(loser.name)} использует "Переброс"!</h2>
+                            <p>Выберите другого игрока для вылета:</p>
+                            <div class="traits-grid">${alive.filter(p => p.id !== loser.id).map(p => `<div class="trait-button" data-id="${p.id}">${escapeHtml(p.name)}</div>`).join('')}</div></div>`;
+                        document.querySelectorAll('.trait-button').forEach(btn => {
+                            btn.addEventListener('click', () => {
+                                let newLoser = gamePlayers[parseInt(btn.dataset.id)];
+                                newLoser.eliminated = true;
+                                newLoser.revealedTraits = newLoser.selectedTraits.map(c => c.key);
+                                renderEliminated(); renderPlayersStatus();
+                                elements.activeZone.innerHTML = `<div class="player-turn-card"><h2>❌ ${escapeHtml(newLoser.name)} выбывает</h2>
+                                    <button id="contBtn" class="reveal-btn">ДАЛЕЕ</button></div>`;
+                                document.getElementById('contBtn')?.addEventListener('click', () => { if(!checkGameEnd()) nextRound(); });
+                            }, { once: true });
+                        });
+                        return;
+                    }
+                    
+                    loser.eliminated = true;
+                    loser.revealedTraits = loser.selectedTraits.map(c => c.key);
+                    renderEliminated(); renderPlayersStatus();
+                    elements.activeZone.innerHTML = `<div class="player-turn-card"><h2>❌ ${escapeHtml(loser.name)} выбывает из бункера!</h2>
+                        <button id="contBtn" class="reveal-btn">ДАЛЕЕ</button></div>`;
+                    document.getElementById('contBtn')?.addEventListener('click', () => { if(!checkGameEnd()) nextRound(); });
+                    return;
+                }
+                
+                let voter = voters[voterIndex];
+                let candidates = alive.filter(p => p.id !== voter.id);
+                if (candidates.length === 0) { voterIndex++; nextVoter(); return; }
+                
+                elements.activeZone.innerHTML = `<div class="player-turn-card"><h3>🗳️ ГОЛОСУЕТ: ${escapeHtml(voter.name)}</h3>
+                    <div class="traits-grid">${candidates.map(c => `<div class="trait-button" data-id="${c.id}"><div class="trait-label-small">${escapeHtml(c.name)}</div>
+                    <div class="trait-value">Раскрыто: ${c.revealedTraits.length}/${c.selectedTraits.length}</div></div>`).join('')}</div>
+                    <button id="abstainBtn" class="skip-btn">ВОЗДЕРЖАТЬСЯ</button></div>`;
+                
+                document.getElementById('abstainBtn')?.addEventListener('click', () => { voterIndex++; nextVoter(); }, { once: true });
+                document.querySelectorAll('.trait-button').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        let targetId = parseInt(btn.dataset.id);
+                        votes[targetId]++;
+                        voterIndex++;
+                        nextVoter();
+                    }, { once: true });
+                });
+            }
+            nextVoter();
+        }
+        
+        function startPrivateView() {
+            phase = "private_view";
+            privateIndex = 0;
+            elements.roundInfo.innerHTML = `🔮 ТАЙНЫЙ ПРОСМОТР | ${currentCatastrophe.time} | Характеристик: ${currentTraitsCount} + карта условия`;
+            showNextPrivate();
+        }
+        
+        function showNextPrivate() {
+            if (privateIndex >= gamePlayers.length) {
+                currentRound = 1;
+                phase = "round_phase";
+                elements.roundInfo.innerHTML = `🔁 РАУНД 1 - Раскройте характеристику | ${currentCatastrophe.time} | Характеристик: ${currentTraitsCount} + карта условия`;
+                activePlayers = gamePlayers.reduce((arr, p, idx) => { if (!p.eliminated) arr.push(idx); return arr; }, []);
+                currentTurnIndex = 0;
+                nextTurn();
+                return;
+            }
+            let player = gamePlayers[privateIndex];
+            elements.activeZone.innerHTML = `<div class="player-turn-card"><h2>🎴 ${escapeHtml(player.name)}</h2>
+                <div class="private-hidden" id="privateBtn">🔒 НАЖМИТЕ, ЧТОБЫ УВИДЕТЬ КАРТЫ 🔒</div>
+                <button id="peekPrivate" class="peek-btn">👁️ Подглядеть</button></div>`;
+            document.getElementById('peekPrivate')?.addEventListener('click', () => showPrivateCard(player));
+            document.getElementById('privateBtn')?.addEventListener('click', () => showPrivateCard(player), { once: true });
+        }
+        
+        function showPrivateCard(player) {
+            let html = `<h2>🎴 ВАША КАРТА (${player.selectedTraits.length} характеристик + карта условия)</h2>`;
+            player.selectedTraits.forEach(cat => {
+                let val = cat.isAge ? player.age + " лет" : player[cat.key];
+                html += `<div style="margin:8px 0; padding:8px; background:#3d3229; border-radius:16px;"><strong>${cat.name}:</strong> ${escapeHtml(val)}</div>`;
+            });
+            html += `<div class="condition-card"><strong>🃏 ОСОБОЕ УСЛОВИЕ</strong><br><strong>${escapeHtml(player.conditionCard.name)}</strong><br><small>${escapeHtml(player.conditionCard.desc)}</small>
+                <br><small style="color:#ffaa66;">✨ Можно использовать в любой момент ✨</small></div><button id="nextPrivate" class="reveal-btn">✅ ДАЛЕЕ</button>`;
+            elements.activeZone.innerHTML = `<div class="player-turn-card">${html}</div>`;
+            document.getElementById('nextPrivate')?.addEventListener('click', () => { privateIndex++; showNextPrivate(); });
+        }
+        
+        function newGame() {
+            let count = parseInt(elements.playerCount.value);
+            if (isNaN(count)) count = 6;
+            count = Math.min(10, Math.max(2, count));
+            elements.playerCount.value = count;
+            
+            currentTraitsCount = parseInt(elements.traitsCount.value);
+            if (isNaN(currentTraitsCount)) currentTraitsCount = 10;
+            currentTraitsCount = Math.min(12, Math.max(5, currentTraitsCount));
+            elements.traitsCount.value = currentTraitsCount;
+            
+            gamePlayers = generatePlayers(count, currentTraitsCount);
+            currentCatastrophe = randomItem(CATASTROPHES);
+            elements.catastropheText.innerHTML = `⚠️ ${currentCatastrophe.name} - ${currentCatastrophe.desc} ⚠️`;
+            elements.survivalTime.innerHTML = `⏱️ НУЖНО ПРОЖИТЬ В БУНКЕРЕ: ${currentCatastrophe.time}`;
+            gamePlayers.forEach(p => { p.revealedTraits = []; p.eliminated = false; p.isWinner = false; p.hiddenTraits = []; });
+            renderPlayersStatus(); renderEliminated(); startPrivateView();
+        }
+        
+        function fullReset() {
+            phase = "waiting";
+            elements.roundInfo.innerHTML = "⚙️ Игра сброшена. Настройте количество характеристик (5-12)";
+            elements.activeZone.innerHTML = `<div style="padding:20px; text-align:center;">🌍 Выберите количество характеристик и нажмите "НОВАЯ ИГРА"</div>`;
+            elements.catastropheText.innerHTML = "Ожидание...";
+            elements.survivalTime.innerHTML = "";
+            elements.playersStatus.innerHTML = "";
+            elements.eliminatedContainer.innerHTML = '<div class="empty-msg">💀 Игра не активна</div>';
+            gamePlayers = [];
+        }
+        
+        elements.peekBtn.addEventListener('click', showMyCard);
+        elements.newGameBtn.addEventListener('click', newGame);
+        elements.resetBtn.addEventListener('click', fullReset);
+        fullReset();
+        window.newGame = newGame;
+    })();
+</script>
+</body>
+</html>
